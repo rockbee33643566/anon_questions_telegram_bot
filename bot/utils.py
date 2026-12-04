@@ -1,15 +1,23 @@
 from __future__ import annotations
+from tkinter import NO
 
 from aiogram import Bot
+from aiogram.types import Message, InlineKeyboardMarkup
+from aiogram.fsm.context import FSMContext
 from aiogram.utils.deep_linking import create_start_link
 
 import secrets 
+import asyncio
+import math
 from pathlib import Path
 from sqlite3 import Row
 from typing import TYPE_CHECKING
 
+
 if TYPE_CHECKING:
     from .database import Database
+from .states import MessageForm
+from .keyboards import send_message_keyboad
 
 # === Paths ===
 def _get_main_path() -> Path:
@@ -86,7 +94,7 @@ class UserRepo:
     async def increment_messages_sent(self, user_id: int) -> None:
         async with self._db.connection() as conn:
             await conn.execute('''--sql
-                UPDATE messages_sent 
+                UPDATE users 
                     SET messages_sent = messages_sent + 1
                     WHERE user_id = ?
                 ''',
@@ -97,13 +105,18 @@ class UserRepo:
     async def increment_messages_received(self, user_id: int) -> None:
         async with self._db.connection() as conn:
             await conn.execute('''--sql
-                UPDATE messages_received 
+                UPDATE users 
                     SET messages_received = messages_received + 1
                     WHERE user_id = ?
                 ''',
                 (user_id, )
             )
             await conn.commit()
+
+    async def increment_stat(self, sender_user_id: int, recipient_user_id: int) -> None:  
+        async with asyncio.TaskGroup() as tg:
+            tg.create_task(self.increment_messages_sent(sender_user_id))
+            tg.create_task(self.increment_messages_received(recipient_user_id))
 
     async def get_user_payload(self, user_id: int) -> str | None:
         async with self._db.cursor() as cursor:
@@ -133,10 +146,10 @@ class UserRepo:
         else:
             return row["user_id"]
 
-    async def get_message_send_stat(self, user_id: int) -> str | None:
+    async def get_messages_sent_stat(self, user_id: int) -> str | None:
         async with self._db.cursor() as cursor:
             await cursor.execute('''--sql
-                SELECT messages_sent FROM TABLE users WHERE user_id = ?
+                SELECT messages_sent FROM users WHERE user_id = ?
                 ''',
                 (user_id, )
             )
@@ -150,7 +163,7 @@ class UserRepo:
     async def get_messages_received_stat(self, user_id: int) -> str | None:
         async with self._db.cursor() as cursor:
             await cursor.execute('''--sql
-                SELECT messages_received FROM TABLE users WHERE user_id = ?
+                SELECT messages_received FROM users WHERE user_id = ?
                 ''',
                 (user_id, )
             )
@@ -177,4 +190,12 @@ async def add_user_if_not_exists(user_id: int, user_repo: UserRepo) -> None:
     if await user_repo.is_user(user_id):
         return
 
-    await user_repo.add_user(user_id, await generate_unique_payload(user_repo))
+    await user_repo.add_user(user_id, await generate_unique_payload(user_repo))  
+
+def get_ids_fo_chank(max_id: int) -> list[list[int]]:
+    chank = 10
+
+    return [
+        list(range(i*chank, min(i*chank + chank, max_id))) 
+            for i in range(math.ceil(max_id / chank))
+    ]
