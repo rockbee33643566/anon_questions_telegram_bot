@@ -1,8 +1,8 @@
 from __future__ import annotations
-from tkinter import NO
 
 from aiogram import Bot
-from aiogram.types import Message, InlineKeyboardMarkup
+from aiogram.types import Message
+from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.utils.deep_linking import create_start_link
 
@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .database import Database
 from .states import MessageForm
-from .keyboards import send_message_keyboad
+from .keyboards import gen_send_message_keyboard, send_message_keyboad
 
 # === Paths ===
 def _get_main_path() -> Path:
@@ -132,7 +132,7 @@ class UserRepo:
         else:
             return row["payload"]
 
-    async def get_user_id(self, payload: int) -> int | None:
+    async def get_user_id(self, payload: str) -> int | None:
         async with self._db.cursor() as cursor:
             await cursor.execute('''--sql
                 SELECT user_id FROM users WHERE payload = ?
@@ -174,6 +174,15 @@ class UserRepo:
         else:
             return row["messages_received"] 
 
+# === User_Utils === 
+def get_ids_fo_chank(max_id: int) -> list[list[int]]:
+    chank = 10
+
+    return [
+        list(range(i*chank, min(i*chank + chank, max_id))) 
+            for i in range(math.ceil(max_id / chank))
+    ]
+
 # === User_Handlers === 
 async def get_or_create_user_link(
         bot: Bot, user_repo: UserRepo, user_id: int
@@ -192,10 +201,29 @@ async def add_user_if_not_exists(user_id: int, user_repo: UserRepo) -> None:
 
     await user_repo.add_user(user_id, await generate_unique_payload(user_repo))  
 
-def get_ids_fo_chank(max_id: int) -> list[list[int]]:
-    chank = 10
+async def safely_delete_message(bot: Bot, chat_id: int, message_id: int | None) -> None:
+    if message_id is None: 
+        return
 
-    return [
-        list(range(i*chank, min(i*chank + chank, max_id))) 
-            for i in range(math.ceil(max_id / chank))
-    ]
+    try:
+        await bot.delete_message(chat_id, message_id)
+    except TelegramBadRequest: 
+        ... 
+
+async def drop_state_and_delete_prompt(bot: Bot, chat_id: int, state: FSMContext) -> None:
+    prompt_message_id = await state.get_value("prompt_message_id")
+    await state.clear()
+    await safely_delete_message(bot, chat_id, prompt_message_id)
+
+async def wait_anon_message(
+        message: Message,
+        state: FSMContext, 
+        target_payload: str
+    ) -> None:
+    promt: Message = await message.answer(
+        ("Здесь можно отправить анонимное сообщение человеку который "
+        "опубликовал эту ссылку. Пока что потдерживается только текст."),
+        reply_markup=send_message_keyboad)
+    
+    await state.set_state(MessageForm.waiting_message)
+    await state.update_data(target_payload=target_payload, prompt_message_id=promt.message_id)
