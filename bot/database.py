@@ -1,7 +1,7 @@
-import aiosqlite
-
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+
+import aiosqlite
 
 from .utils import get_database_path
 
@@ -21,13 +21,13 @@ class Database:
 
     @asynccontextmanager
     async def cursor(self) -> AsyncGenerator[aiosqlite.Cursor]:
-        async with self.connection() as conn: 
-            async with conn.cursor() as cursor:
-                yield cursor
+        async with self.connection() as conn, conn.cursor() as cursor:
+            yield cursor
+
 
 async def init_db(db: Database) -> None:
     async with db.connection() as conn:
-        await conn.execute('''--sql
+        await conn.execute("""--sql
             CREATE TABLE IF NOT EXISTS
                 users (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -36,6 +36,6 @@ async def init_db(db: Database) -> None:
                     messages_sent INTEGER CHECK (messages_sent >= 0), 
                     messages_received INTEGER CHECK (messages_received >= 0)
                 )
-        ''')
+        """)
 
         await conn.commit()

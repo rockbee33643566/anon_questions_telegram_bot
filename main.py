@@ -1,12 +1,16 @@
-from aiogram import Bot, Dispatcher
-
 import asyncio
 
+from aiogram import Bot, Dispatcher
+
 from bot import (
-    get_config, DatabaseMiddleware, 
-    Database, user_router, 
-    UserRepo, init_db
+    Database,
+    DatabaseMiddleware,
+    UserRepo,
+    get_config,
+    init_db,
+    user_router,
 )
+
 
 async def main() -> None:
     config = get_config()
@@ -23,6 +27,7 @@ async def main() -> None:
     dp.include_router(user_router)
 
     await dp.start_polling(bt)
+
 
 if __name__ == "__main__":
     asyncio.run(main())

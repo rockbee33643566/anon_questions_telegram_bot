@@ -1,14 +1,14 @@
 from .config import get_config
+from .database import Database, init_db
 from .handlers import user_router
 from .middlewares import DatabaseMiddleware
-from .database import Database, init_db
 from .utils import UserRepo
 
 __all__ = [
+    "Database",
+    "DatabaseMiddleware",
+    "UserRepo",
     "get_config",
+    "init_db",
     "user_router",
-    "DatabaseMiddleware", 
-    "Database", 
-    "UserRepo", 
-    "init_db"
 ]
