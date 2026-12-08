@@ -2,14 +2,11 @@ import asyncio
 
 from aiogram import Bot, Dispatcher
 
-from bot import (
-    Database,
-    DatabaseMiddleware,
-    UserRepo,
-    get_config,
-    init_db,
-    user_router,
-)
+from bot.db import Database, init_db
+from bot.db.repositories import UserRepo
+from bot.handlers import user_router
+from bot.middlewares import DatabaseMiddleware
+from bot.utils.config import get_config
 
 
 async def main() -> None:

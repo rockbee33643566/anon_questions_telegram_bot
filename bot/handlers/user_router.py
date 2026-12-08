@@ -7,14 +7,13 @@ from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.context import FSMContext
 from aiogram.types import CallbackQuery, Message
 
-from ..keyboards import gen_send_message_keyboard, send_message_keyboad
+from ..db.repositories import UserRepo
+from ..keyboards import gen_send_message_keyboard
+from ..services.common_service import add_user_if_not_exists, get_or_create_user_link
 from ..states import MessageForm
-from ..utils import (
-    UserRepo,
-    add_user_if_not_exists,
+from ..utils.common import get_ids_fo_chank
+from ..utils.telegram.messages import (
     drop_state_and_delete_prompt,
-    get_ids_fo_chank,
-    get_or_create_user_link,
     safely_delete_message,
     wait_anon_message,
 )

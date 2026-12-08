@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 
 import aiosqlite
 
-from .utils import get_database_path
+from ..utils.paths import get_database_path
 
 
 class Database:

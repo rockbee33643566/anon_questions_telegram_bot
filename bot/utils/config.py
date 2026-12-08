@@ -3,7 +3,7 @@ from os import getenv
 
 from dotenv import load_dotenv
 
-from .utils import get_dotenv_path
+from .paths import get_dotenv_path
 
 
 @dataclass
