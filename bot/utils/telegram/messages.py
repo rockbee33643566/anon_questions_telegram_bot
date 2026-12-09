@@ -3,8 +3,8 @@ from aiogram.exceptions import TelegramBadRequest
 from aiogram.fsm.context import FSMContext
 from aiogram.types import Message
 
-from ...keyboards import send_message_keyboad
-from ...states import MessageForm
+from bot.keyboards import send_message_keyboad
+from bot.states import MessageForm
 
 
 async def wait_anon_message(

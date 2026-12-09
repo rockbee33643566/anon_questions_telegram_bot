@@ -1,9 +1,10 @@
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
+from sqlite3 import Row
 
 import aiosqlite
 
-from ..utils.paths import get_database_path
+from bot.utils.paths import get_database_path, get_sorted_migrations_files
 
 
 class Database:
@@ -26,16 +27,24 @@ class Database:
 
 
 async def init_db(db: Database) -> None:
-    async with db.connection() as conn:
-        await conn.execute("""--sql
-            CREATE TABLE IF NOT EXISTS
-                users (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    user_id BIGINT NOT NULL UNIQUE,
-                    payload TEXT NOT NULL,
-                    messages_sent INTEGER CHECK (messages_sent >= 0), 
-                    messages_received INTEGER CHECK (messages_received >= 0)
-                )
-        """)
+    await run_migration(db)
 
-        await conn.commit()
+
+async def run_migration(db: Database) -> None:
+    files = get_sorted_migrations_files()
+
+    async with db.cursor() as cursor:
+        await cursor.execute("""--sql
+            PRAGMA user_version; 
+        """)
+        row: Row | None = await cursor.fetchone()
+
+    version = row["user_version"] if row is not None else 0
+
+    pending = [(v, f) for v, f in files if v > version]
+
+    async with db.connection() as conn:
+        for v, f in pending:
+            sql = f.read_text(encoding="utf-8")
+            await conn.executescript(sql)
+            await conn.commit()

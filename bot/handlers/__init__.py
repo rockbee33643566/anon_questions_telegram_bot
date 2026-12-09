@@ -1,4 +1,9 @@
-from .admin_router import admin_router
-from .user_router import user_router
+from .admin import admin_command_router, admin_router
+from .user import user_command_router, user_router
 
-__all__ = ["admin_router", "user_router"]
+__all__ = [
+    "admin_command_router",
+    "admin_router",
+    "user_command_router",
+    "user_router",
+]

@@ -1,6 +1,6 @@
 from secrets import token_urlsafe
 
-from ..db.repositories import UserRepo
+from bot.db.repositories import UserRepo
 
 
 def generate_payload() -> str:

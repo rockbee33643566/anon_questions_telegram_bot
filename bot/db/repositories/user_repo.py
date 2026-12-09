@@ -1,14 +1,18 @@
+from __future__ import annotations
+
 import asyncio
 from sqlite3 import Row
+from typing import TYPE_CHECKING
 
-from ..database import Database
+if TYPE_CHECKING:
+    from bot.db import Database
 
 
 class UserRepo:
     def __init__(self, db: Database) -> None:
         self._db: Database = db
 
-    async def add_user(self, user_id: int, payload: str) -> None:
+    async def add_user(self, user_id: int, payload: str, username: str | None) -> None:
         if not user_id:
             raise ValueError("user_id is not found.")
         if not payload:
@@ -17,10 +21,10 @@ class UserRepo:
         async with self._db.connection() as conn:
             await conn.execute(
                 """--sql
-                INSERT INTO users (user_id, payload, messages_sent, messages_received)
-                VALUES (?, ?, 0, 0)
+                INSERT INTO users (user_id, payload, messages_sent, messages_received, username)
+                VALUES (?, ?, 0, 0, ?)
                 """,
-                (user_id, payload),
+                (user_id, payload, username),
             )
             await conn.commit()
 
@@ -136,3 +140,21 @@ class UserRepo:
             return None
         else:
             return row["messages_received"]
+
+    async def get_user_ids(self) -> list[int]:
+        async with self._db.cursor() as cursor:
+            await cursor.execute("""--sql
+                SELECT user_id FROM users
+            """)
+
+            rows = await cursor.fetchall()
+        return [int(row["user_id"]) for row in rows]
+
+    async def del_user(self, user_id: int) -> None:
+        async with self._db.connection() as conn:
+            await conn.execute(
+                """--sql
+                DELETE FROM users WHERE user_id = ?
+            """,
+                (user_id,),
+            )
