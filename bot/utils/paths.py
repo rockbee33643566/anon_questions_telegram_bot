@@ -11,7 +11,7 @@ def _get_main_bot_path() -> Path:
 
 def get_database_path(name: str | None = None) -> str:
     if name is None:
-        name = "tmp_database.db"
+        name = "database.db"
 
     return str(_get_main_path() / name)
 
